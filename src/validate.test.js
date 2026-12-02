@@ -25,3 +25,18 @@ test('rechaza notification.image que no es URL', () => {
     }),
   );
 });
+
+test('trata notification.image null o vacía como ausente', () => {
+  for (const image of [null, '']) {
+    const parsed = SendSchema.parse({
+      ...base,
+      notification: { ...base.notification, image },
+    });
+    assert.equal(parsed.notification.image, undefined);
+  }
+});
+
+test('acepta lista de tokens vacía', () => {
+  const parsed = SendSchema.parse({ ...base, tokens: [] });
+  assert.deepEqual(parsed.tokens, []);
+});

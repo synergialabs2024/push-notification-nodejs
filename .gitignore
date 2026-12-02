@@ -48,3 +48,5 @@ public/uploads
 src/uploads
 keys/
 secrets/
+# Blue-green: estado del servidor, lo escribe deploy/deploy.sh
+deploy/nginx/upstream/active.conf

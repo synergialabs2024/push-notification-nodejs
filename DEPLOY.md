@@ -1,49 +1,77 @@
-# DEPLOY — push-api
+# DEPLOY — push-api (blue-green)
 
-Contenedor: `api-push` · Puerto: `3338` · Profile: `api`
 Correr desde la raíz del repo (`/home/adrian_synergialabs/code/push`).
 
-## Deploy (cada vez que cambie el código)
-
-```bash
-docker compose --profile api up -d --build api-push
+```
+OFI ──► :3338 api-push-proxy (nginx) ──► api-push-blue  ┐ uno activo,
+                                    └─► api-push-green ┘ el otro detenido (rollback)
 ```
 
-## Deploy limpio (cambió Dockerfile, package.json o pnpm-lock.yaml)
+- La OFI sigue llamando a `:3338`; no cambia nada de su lado.
+- `deploy/nginx/upstream/active.conf` dice qué color está activo (no va a git).
+- No usar `docker compose --profile api up -d` a secas: levanta los dos colores. Usar siempre el script.
+
+## Deploy (sin downtime)
 
 ```bash
-docker compose --profile api build --no-cache api-push
-docker compose --profile api up -d --force-recreate api-push
+git pull
+deploy/deploy.sh
 ```
 
-## Verificar
+1. Construye y levanta el color inactivo.
+2. Espera `healthy` (healthcheck de `/health`).
+3. Cambia nginx al nuevo color con `nginx -s reload` (no corta conexiones).
+4. Detiene el color viejo con hasta 130 s para que terminen los envíos en curso. Queda detenido para rollback.
+
+Si algo falla antes del paso 3, el tráfico sigue en el color anterior.
+
+## Rollback
 
 ```bash
-docker compose ps
-curl -s http://localhost:3338/health
+deploy/deploy.sh rollback
 ```
+
+Arranca el color anterior (con su imagen anterior), espera `healthy` y le devuelve el tráfico.
+
+## Estado
+
+```bash
+deploy/deploy.sh status
+curl -si http://localhost:3338/health | grep -i x-push-upstream   # contenedor que respondió
+```
+
+## Primera vez (migración desde el contenedor único `api-push`)
+
+Hacerlo en horario de poco tráfico: hay un corte de pocos segundos, una sola vez.
+
+```bash
+git pull
+# Revisar .env: CONCURRENCY=50, BODY_LIMIT=10mb (PUSH_API_KEY recién cuando la OFI mande x-api-key)
+deploy/deploy.sh
+```
+
+El script levanta `api-push-blue`, espera `healthy`, detiene el `api-push` viejo (esperando envíos en curso), libera el puerto 3338 y arranca el proxy. Desde ahí todos los deploys son sin corte.
 
 ## Logs
 
 ```bash
-docker logs --tail 100 -f api-push
+docker logs --tail 100 -f api-push-blue     # o api-push-green, según status
+docker logs --tail 100 -f api-push-proxy
 ```
 
-## Reiniciar sin reconstruir
+## Cambios en `.env`
+
+El `.env` se lee al crear el contenedor: después de editarlo, `deploy/deploy.sh` (recrea el color inactivo con el `.env` nuevo).
+
+## Cambios en `deploy/nginx/default.conf`
 
 ```bash
-docker compose --profile api restart api-push
-```
-
-## Detener
-
-```bash
-docker compose --profile api down
+docker exec api-push-proxy nginx -t && docker exec api-push-proxy nginx -s reload
 ```
 
 ## Si el build baja pnpm equivocada
 
 ```bash
 docker builder prune -f
-docker compose --profile api build --no-cache api-push
+deploy/deploy.sh
 ```

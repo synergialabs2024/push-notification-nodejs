@@ -1,11 +1,40 @@
+x-api-push: &api-push
+  build: .
+  env_file: .env
+  environment:
+    PORT: "3338"
+  volumes:
+    - ./secrets/serviceAccountKey.json:/secrets/serviceAccountKey.json:ro
+  restart: unless-stopped
+  profiles: ["api"]
+  stop_grace_period: 130s
+  healthcheck:
+    test:
+      - CMD
+      - node
+      - -e
+      - "fetch('http://127.0.0.1:3338/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+    interval: 5s
+    timeout: 3s
+    retries: 3
+    start_period: 10s
+
 services:
-  api-push:
-    build: .
-    container_name: api-push
-    env_file: .env
+  api-push-blue:
+    <<: *api-push
+    container_name: api-push-blue
+
+  api-push-green:
+    <<: *api-push
+    container_name: api-push-green
+
+  api-push-proxy:
+    image: nginx:1.30.8-alpine
+    container_name: api-push-proxy
     ports:
       - "3338:3338"
     volumes:
-      - ./secrets/serviceAccountKey.json:/secrets/serviceAccountKey.json:ro
+      - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/nginx/upstream:/etc/nginx/upstream:ro
     restart: unless-stopped
     profiles: ["api"]
