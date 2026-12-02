@@ -15,7 +15,7 @@ OFI ──► :3338 api-push-proxy (nginx) ──► api-push-blue  ┐ uno acti
 
 | Comando | Hace |
 |---------|------|
-| `make release` | `git pull --ff-only origin prod` + deploy + status + health |
+| `make release` | `git pull --ff-only` de la rama actual (o `BRANCH=…`) + deploy + status + health |
 | `make deploy` | Solo deploy (p. ej. tras editar `.env`) |
 | `make rollback` | Vuelve al color anterior |
 | `make status` / `make ps` / `make health` | Color activo / contenedores con puertos / `/health` vía proxy |

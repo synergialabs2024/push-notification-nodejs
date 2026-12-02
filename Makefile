@@ -1,5 +1,6 @@
 ACTIVE = $(shell grep -oE 'api-push-(blue|green)' deploy/nginx/upstream/active.conf 2>/dev/null | head -1)
 TAIL ?= 100
+BRANCH ?= $(shell git rev-parse --abbrev-ref HEAD)
 
 .PHONY: help install dev start test deploy release pull rollback status ps health logs logs-f logs-proxy env
 
@@ -19,7 +20,7 @@ test:
 	node --test src/*.test.js
 
 pull:
-	git pull --ff-only origin prod
+	git pull --ff-only origin $(BRANCH)
 
 deploy:
 	deploy/deploy.sh deploy
