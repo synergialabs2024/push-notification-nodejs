@@ -18,7 +18,7 @@ OFI ──► :3338 api-push-proxy (nginx) ──► api-push-blue  ┐ uno acti
 | `make release` | `git pull --ff-only origin prod` + deploy + status + health |
 | `make deploy` | Solo deploy (p. ej. tras editar `.env`) |
 | `make rollback` | Vuelve al color anterior |
-| `make status` / `make health` | Color activo y contenedores / `/health` vía proxy |
+| `make status` / `make ps` / `make health` | Color activo / contenedores con puertos / `/health` vía proxy |
 | `make logs` / `make logs-f` | Logs del color activo (`TAIL=300` para más líneas) |
 | `make logs-proxy` | Logs de nginx |
 | `make env` | Variables clave del `.env` (no muestra el valor de `PUSH_API_KEY`) |

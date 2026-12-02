@@ -1,7 +1,7 @@
 ACTIVE = $(shell grep -oE 'api-push-(blue|green)' deploy/nginx/upstream/active.conf 2>/dev/null | head -1)
 TAIL ?= 100
 
-.PHONY: help install dev start test deploy release pull rollback status health logs logs-f logs-proxy env
+.PHONY: help install dev start test deploy release pull rollback status ps health logs logs-f logs-proxy env
 
 help:
 	@grep -E '^[a-z-]+:' Makefile | cut -d: -f1 | grep -v help
@@ -31,6 +31,9 @@ rollback:
 
 status:
 	@deploy/deploy.sh status
+
+ps:
+	@docker ps -a --filter name=api-push --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}\t{{.Ports}}'
 
 health:
 	@curl -fsS -D - -o /dev/null http://127.0.0.1:3338/health | grep -iE '^(HTTP/|x-push-upstream)'

@@ -61,12 +61,16 @@ switch_to() {
     "${COMPOSE[@]}" up -d "$PROXY"
   fi
 
+  local expected upstream=""
+  expected=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "api-push-$color")
   for _ in $(seq 1 15); do
-    curl -fsS http://127.0.0.1:3338/health >/dev/null 2>&1 && break
+    upstream=$(curl -fsS -D - -o /dev/null http://127.0.0.1:3338/health 2>/dev/null | grep -i '^x-push-upstream' | tr -d '\r' || true)
+    [[ $upstream == *"$expected:"* ]] && break
     sleep 1
   done
-  curl -fsS -D - -o /dev/null http://127.0.0.1:3338/health | grep -i '^x-push-upstream' || die "el proxy no responde en :3338"
-  log "Tráfico ahora en $color"
+  [[ -n $upstream ]] || die "el proxy no responde en :3338"
+  [[ $upstream == *"$expected:"* ]] || die "el proxy sigue respondiendo desde otro contenedor ($upstream, esperado $expected)"
+  log "Tráfico ahora en $color ($upstream)"
 }
 
 cmd_deploy() {
