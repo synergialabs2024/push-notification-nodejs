@@ -47,8 +47,9 @@ RESPONSE:
 
 Deploy (blue-green, sin downtime): ver `DEPLOY.md`.
 ```sh
-deploy/deploy.sh            # deploy
-deploy/deploy.sh rollback   # volver a la versión anterior
+make release    # git pull + deploy + status + health
+make rollback   # volver a la versión anterior
+make logs-f     # logs del color activo
 ```
 
 ## Flujo
